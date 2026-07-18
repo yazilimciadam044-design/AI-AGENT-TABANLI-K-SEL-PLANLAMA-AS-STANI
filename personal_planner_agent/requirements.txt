@@ -3,6 +3,7 @@ uvicorn
 streamlit
 langchain
 langchain-groq
+langchain-google-genai
 python-dotenv
 sqlalchemy
 langgraph

@@ -4,7 +4,7 @@
 Bu proje, kullanıcıların hedeflerine, değerlerine ve zaman kısıtlamalarına uygun olarak kişiselleştirilmiş, çoklu yapay zeka (Multi-Agent) mimarisiyle çalışan bir planlama asistanıdır. LangChain, LangGraph ve Groq modellerini arkasına alarak ileri düzey bilişsel kapasiteye sahip dinamik zaman planlamaları üretir.
 
 ## Mimari
-* **Frontend:** Streamlit ile geliştirilmiş modern, premium ve karanlık tema (dark mode) odaklı, kullanıcı dostu arayüz (`frontend.py`).
+* **Frontend:** Streamlit ile geliştirilmiş modern, premium ve karanlık tema (dark mode) odaklı, kullanıcı dostu arayüz (`app.py`).
 * **Backend:** FastAPI tabanlı, asenkron ve yüksek performanslı REST API (`backend.py`).
 * **Veritabanı:** SQLAlchemy destekli SQLite (`planner.db`), hedefleri, çekirdek değerleri ve planlama geçmişini saklar.
 * **Yapay Zeka (Agent) Sistemi:** LangChain & LangGraph kullanılarak yapılandırılmış, Groq üzerinden çalışan ve karmaşık analizler yapabilen Multi-Agent yapısı (`agent.py`).
@@ -40,7 +40,7 @@ API varsayılan olarak `http://127.0.0.1:8000` adresinde çalışacaktır. API b
 ### 4. Frontend'i Başlatma
 Yeni bir terminal sekmesi açın ve Streamlit arayüzünü başlatın:
 ```bash
-streamlit run frontend.py
+streamlit run app.py
 ```
 Uygulama arayüzü tarayıcınızda açılacaktır (genellikle `http://localhost:8501`).
 
