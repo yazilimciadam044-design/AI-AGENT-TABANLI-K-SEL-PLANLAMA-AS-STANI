@@ -46,49 +46,78 @@ with col2:
             st.warning("Lütfen planlanacak görevleri girin.")
         else:
             with st.spinner("Ajanlar kendi aralarında anlaşıyor (LangGraph çalışıyor)..."):
-                url = "http://127.0.0.1:8000/api/v1/plan"
-                headers = {"X-API-KEY": "benim-ozel-api-keyim"}
-                payload = {"tasks": user_tasks, "energy_level": energy_level}
-                
                 try:
-                    response = requests.post(url, json=payload, headers=headers)
-                    if response.status_code == 200:
-                        result = response.json()
-                        st.success("✅ Multi-Agent Ekibi İşlemi Tamamladı!")
+                    from agent import MultiAgentSystem
+                    from database import get_db, init_db, CoreValue, PlanHistory
+                    import json
+                    
+                    init_db()
+                    agent_system = MultiAgentSystem()
+                    
+                    db = next(get_db())
+                    core_values_records = db.query(CoreValue).all()
+                    core_values_text = ", ".join([f"{v.name} ({v.description})" for v in core_values_records])
+                    
+                    final_state = agent_system.run_multi_agent(
+                        tasks_text=user_tasks,
+                        core_values=core_values_text,
+                        energy_level=energy_level
+                    )
+                    
+                    plan_record = PlanHistory(
+                        plan_data=json.dumps({
+                            "tasks": user_tasks,
+                            "energy_level": energy_level,
+                            "analysis": final_state.get("analysis"),
+                            "schedule": final_state.get("schedule"),
+                            "calendar_status": final_state.get("calendar_status"),
+                            "motivation_message": final_state.get("motivation_message")
+                        }, ensure_ascii=False)
+                    )
+                    db.add(plan_record)
+                    db.commit()
+                    
+                    result = {
+                        "motivation_message": final_state.get("motivation_message"),
+                        "analysis": final_state.get("analysis"),
+                        "schedule": final_state.get("schedule"),
+                        "calendar_status": final_state.get("calendar_status"),
+                        "logs": final_state.get("logs")
+                    }
+                    
+                    st.success("✅ Multi-Agent Ekibi İşlemi Tamamladı!")
+                    
+                    # Ajan Logları
+                    st.markdown("### 📡 Ajan İletişim Kayıtları (Agent Logs)")
+                    for log in result.get("logs", []):
+                        st.markdown(f'<div class="agent-log">{log}</div>', unsafe_allow_html=True)
                         
-                        # Ajan Logları
-                        st.markdown("### 📡 Ajan İletişim Kayıtları (Agent Logs)")
-                        for log in result.get("logs", []):
-                            st.markdown(f'<div class="agent-log">{log}</div>', unsafe_allow_html=True)
-                            
-                        # Motivasyon Mesajı
-                        if result.get("motivation_message"):
-                            st.success(f"💪 **Motivasyon:** {result.get('motivation_message')}")
-                            
-                        # AI Analizi
-                        with st.expander("🤖 Planlayıcı Ajanın Analiz Raporu", expanded=True):
-                            st.write(result.get("analysis", "Analiz bulunamadı."))
-                            
-                        # Takvim Onayı
-                        if result.get("calendar_status"):
-                            st.info(result.get("calendar_status"))
-                            
-                        # Görev Kartları
-                        st.markdown("### 📅 Kesinleşen Günlük Takviminiz")
-                        schedule = result.get("schedule", [])
-                        if schedule:
-                            for item in schedule:
-                                st.markdown(f"""
-                                <div class="task-card">
-                                    <div><span class="time-badge">{item.get('time')}</span><span class="value-badge">💎 {item.get('alignment')}</span></div>
-                                    <div style="margin-top: 10px; font-size: 16px;">{item.get('task')}</div>
-                                    <span class="cog-load">⚡ Bilişsel Yük: {item.get('cognitive_load')}/10</span>
-                                </div>
-                                """, unsafe_allow_html=True)
-                        else:
-                            st.write("Görev bulunamadı.")
-                            
+                    # Motivasyon Mesajı
+                    if result.get("motivation_message"):
+                        st.success(f"💪 **Motivasyon:** {result.get('motivation_message')}")
+                        
+                    # AI Analizi
+                    with st.expander("🤖 Planlayıcı Ajanın Analiz Raporu", expanded=True):
+                        st.write(result.get("analysis", "Analiz bulunamadı."))
+                        
+                    # Takvim Onayı
+                    if result.get("calendar_status"):
+                        st.info(result.get("calendar_status"))
+                        
+                    # Görev Kartları
+                    st.markdown("### 📅 Kesinleşen Günlük Takviminiz")
+                    schedule = result.get("schedule", [])
+                    if schedule:
+                        for item in schedule:
+                            st.markdown(f"""
+                            <div class="task-card">
+                                <div><span class="time-badge">{item.get('time')}</span><span class="value-badge">💎 {item.get('alignment')}</span></div>
+                                <div style="margin-top: 10px; font-size: 16px;">{item.get('task')}</div>
+                                <span class="cog-load">⚡ Bilişsel Yük: {item.get('cognitive_load')}/10</span>
+                            </div>
+                            """, unsafe_allow_html=True)
                     else:
-                        st.error(f"Backend hatası: {response.json().get('detail')}")
+                        st.write("Görev bulunamadı.")
+                        
                 except Exception as e:
-                    st.error(f"Sunucuya bağlanılamadı: {e}. Backend çalışıyor mu?")
+                    st.error(f"İşlem sırasında bir hata oluştu: {e}")
