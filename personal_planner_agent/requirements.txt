@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+streamlit
+langchain
+langchain-groq
+python-dotenv
+sqlalchemy
+langgraph
+tenacity

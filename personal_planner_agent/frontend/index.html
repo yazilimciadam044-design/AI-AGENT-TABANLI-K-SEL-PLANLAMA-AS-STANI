@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrono-Cognitive Engine - Premium</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <header class="glass-panel main-header">
+        <h1><i data-lucide="cpu"></i> Chrono-Cognitive Engine</h1>
+        <p class="subtitle">Multi-Agent AI Scheduler & Motivator</p>
+    </header>
+
+    <main class="container">
+        <!-- Input Section -->
+        <section class="glass-panel input-section">
+            <h2><i data-lucide="zap"></i> Anlık Durumunuz</h2>
+            
+            <div class="form-group">
+                <label for="energy-slider">Enerji Seviyeniz (1-10) <span id="energy-val">5</span></label>
+                <input type="range" id="energy-slider" min="1" max="10" value="5" class="styled-slider">
+            </div>
+
+            <div class="form-group">
+                <label for="tasks-input">Aklınızdakileri Dökün:</label>
+                <textarea id="tasks-input" placeholder="Örn: 2 saat rapor yazmam lazım. Sonra spora gitmeliyim. Takvime ekle." rows="4"></textarea>
+            </div>
+
+            <button id="run-agents-btn" class="glow-button">
+                <i data-lucide="sparkles"></i> Ajan Ekibini Çalıştır
+            </button>
+        </section>
+
+        <!-- Live Agent Stream Section -->
+        <section class="glass-panel console-section" id="console-section" style="display: none;">
+            <h2><i data-lucide="terminal"></i> Canlı Ajan Ağı</h2>
+            <div id="agent-logs" class="terminal-logs">
+                <!-- Logs will be streamed here -->
+            </div>
+            
+            <div id="motivation-box" class="motivation-box glass-panel" style="display: none;">
+                <h3><i data-lucide="flame"></i> Motivasyon Ajanı</h3>
+                <p id="motivation-text"></p>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="glass-panel results-section" id="results-section" style="display: none;">
+            <h2><i data-lucide="calendar-check"></i> Kesinleşen Günlük Takvim</h2>
+            <div id="analysis-box" class="analysis-box"></div>
+            
+            <div id="schedule-container" class="schedule-grid">
+                <!-- Task Cards will appear here -->
+            </div>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
