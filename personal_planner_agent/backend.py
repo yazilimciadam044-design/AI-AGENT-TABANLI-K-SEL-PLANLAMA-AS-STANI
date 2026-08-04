@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Security, Depends, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from fastapi.security.api_key import APIKeyHeader
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from agent import MultiAgentSystem
@@ -15,6 +16,16 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="Chrono-Cognitive Life Engine - Multi Agent API", lifespan=lifespan)
+
+# CORS Middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 agent_system = MultiAgentSystem()
 
 API_KEY_NAME = "X-API-KEY"
@@ -24,6 +35,10 @@ def verify_api_key(api_key: str = Depends(api_key_header)):
     if api_key != "benim-ozel-api-keyim":
         raise HTTPException(status_code=403, detail="Yetkisiz Erişim: Geçersiz API Key")
     return api_key
+
+@app.get("/api/v1/health")
+def health_check():
+    return {"status": "ok", "message": "Chrono-Cognitive Engine çalışıyor."}
 
 class TaskRequest(BaseModel):
     tasks: str
@@ -84,38 +99,46 @@ async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)
         core_values_records = db.query(CoreValue).all()
         core_values_text = ", ".join([f"{v.name} ({v.description})" for v in core_values_records])
         
-        final_state_data = {}
+        await websocket.send_json({"type": "log", "message": "👔 Yönetici Ajan uyandırıldı, görevler analiz ediliyor..."})
         
-        async for event in agent_system.run_multi_agent_stream(
+        import asyncio
+        # Senkron agent çağrısını ayrı thread'de çalıştır (event loop'u bloklamaz)
+        final_state = await asyncio.to_thread(
+            agent_system.run_multi_agent,
             tasks_text=tasks,
             core_values=core_values_text,
             energy_level=energy_level
-        ):
-            for node, state_update in event.items():
-                if "logs" in state_update and state_update["logs"]:
-                    for log in state_update["logs"]:
-                        await websocket.send_json({"type": "log", "message": log})
-                
-                if "motivation_message" in state_update and state_update["motivation_message"]:
-                    await websocket.send_json({"type": "motivation", "message": state_update["motivation_message"]})
-                    
-                if "analysis" in state_update and state_update["analysis"]:
-                    await websocket.send_json({"type": "analysis", "message": state_update["analysis"]})
-                    
-                if "schedule" in state_update and state_update["schedule"]:
-                    await websocket.send_json({"type": "schedule", "data": state_update["schedule"]})
-                        
-                final_state_data.update(state_update)
-                
-        # Save to PlanHistory
+        )
+        
+        # Logları gönder
+        for log in final_state.get("logs", []):
+            await websocket.send_json({"type": "log", "message": log})
+        
+        # Motivasyon mesajını gönder
+        if final_state.get("motivation_message"):
+            await websocket.send_json({"type": "motivation", "message": final_state["motivation_message"]})
+        
+        # Analiz gönder
+        if final_state.get("analysis"):
+            await websocket.send_json({"type": "analysis", "message": final_state["analysis"]})
+        
+        # Programı gönder
+        if final_state.get("schedule"):
+            await websocket.send_json({"type": "schedule", "data": final_state["schedule"]})
+        
+        # Takvim durumu
+        if final_state.get("calendar_status"):
+            await websocket.send_json({"type": "log", "message": f"📅 {final_state['calendar_status']}"})
+        
+        # Veritabanına kaydet
         plan_record = PlanHistory(
             plan_data=json.dumps({
                 "tasks": tasks,
                 "energy_level": energy_level,
-                "analysis": final_state_data.get("analysis"),
-                "schedule": final_state_data.get("schedule"),
-                "calendar_status": final_state_data.get("calendar_status"),
-                "motivation_message": final_state_data.get("motivation_message")
+                "analysis": final_state.get("analysis"),
+                "schedule": final_state.get("schedule"),
+                "calendar_status": final_state.get("calendar_status"),
+                "motivation_message": final_state.get("motivation_message")
             }, ensure_ascii=False)
         )
         db.add(plan_record)
@@ -127,8 +150,12 @@ async def websocket_endpoint(websocket: WebSocket, db: Session = Depends(get_db)
     except WebSocketDisconnect:
         print("Client disconnected")
     except Exception as e:
-        await websocket.send_json({"type": "error", "message": str(e)})
-        await websocket.close()
+        print(f"WebSocket hatası: {e}")
+        try:
+            await websocket.send_json({"type": "error", "message": str(e)})
+            await websocket.close()
+        except Exception:
+            pass
 
 class CoreValueCreate(BaseModel):
     name: str

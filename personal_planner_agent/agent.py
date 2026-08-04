@@ -46,9 +46,24 @@ class MotivationMessage(BaseModel):
 
 class MultiAgentSystem:
     def __init__(self):
-        self.gemini_llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash", temperature=0.2) if os.getenv("GOOGLE_API_KEY") else None
-        self.groq_llm = ChatGroq(model="llama3-70b-8192", temperature=0.2) if os.getenv("GROQ_API_KEY") else None
+        self.gemini_llm = None
+        self.groq_llm = None
         
+        # Gemini LLM başlatma
+        if os.getenv("GOOGLE_API_KEY"):
+            try:
+                self.gemini_llm = ChatGoogleGenerativeAI(model="gemini-2.0-flash", temperature=0.2)
+            except Exception as e:
+                print(f"[UYARI] Gemini başlatılamadı: {e}")
+        
+        # Groq LLM başlatma
+        if os.getenv("GROQ_API_KEY"):
+            try:
+                self.groq_llm = ChatGroq(model="llama-3.3-70b-versatile", temperature=0.2)
+            except Exception as e:
+                print(f"[UYARI] Groq başlatılamadı: {e}")
+        
+        # Fallback zinciri oluştur
         if self.gemini_llm and self.groq_llm:
             self.llm = self.gemini_llm.with_fallbacks([self.groq_llm])
         elif self.gemini_llm:
@@ -56,7 +71,7 @@ class MultiAgentSystem:
         elif self.groq_llm:
             self.llm = self.groq_llm
         else:
-            raise ValueError("API Anahtarı bulunamadı! .env dosyasını kontrol edin.")
+            raise ValueError("API Anahtarı bulunamadı veya hiçbir LLM başlatılamadı! .env dosyasını kontrol edin.")
         
         # Ajanların Kurulumu
         self._build_graph()

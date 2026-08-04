@@ -6,19 +6,23 @@ st.set_page_config(page_title="Chrono-Cognitive Engine", layout="wide", initial_
 # --- Premium UI CSS ---
 st.markdown("""
 <style>
-    .main { background-color: #0E1117; }
-    h1, h2, h3 { color: #00E5FF; font-family: 'Inter', sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+    .main { background-color: #080818; }
+    h1, h2, h3 { color: #00E5FF; font-family: 'Inter', sans-serif; text-shadow: 0 0 10px rgba(0, 229, 255, 0.2); }
     .stSlider > div > div > div > div { background-color: #00E5FF; }
     .task-card {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(0, 229, 255, 0.3);
-        border-radius: 12px; padding: 15px; margin-bottom: 10px; transition: 0.3s;
+        background: rgba(20, 20, 50, 0.75);
+        border: 1px solid rgba(0, 229, 255, 0.25);
+        border-radius: 14px; padding: 18px; margin-bottom: 12px; transition: 0.3s;
+        color: #F0F0F5;
     }
-    .task-card:hover { background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.6); transform: translateY(-2px); }
-    .time-badge { background-color: #FF007F; color: white; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 14px; }
-    .value-badge { background-color: #7B2CBF; color: white; padding: 3px 8px; border-radius: 4px; font-size: 12px; float: right; }
-    .cog-load { color: #FFD700; font-size: 13px; margin-top: 8px; display: block; }
-    .agent-log { background-color: #1E1E1E; color: #4AF626; padding: 10px; font-family: monospace; border-left: 3px solid #4AF626; margin-bottom: 5px; }
+    .task-card:hover { background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.5); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+    .time-badge { background-color: #FF007F; color: #FFFFFF; padding: 5px 14px; border-radius: 20px; font-weight: 800; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+    .value-badge { background-color: #7B2CBF; color: #FFFFFF; padding: 5px 10px; border-radius: 8px; font-size: 12px; float: right; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+    .cog-load { color: #FFD700; font-size: 13px; margin-top: 10px; display: block; font-weight: 500; }
+    .agent-log { background-color: rgba(5, 5, 15, 0.85); color: #4AF626; padding: 12px; font-family: 'Courier New', monospace; border-left: 3px solid #4AF626; margin-bottom: 6px; border-radius: 4px; font-size: 14px; line-height: 1.5; }
+    .stTextArea textarea { background-color: rgba(30, 30, 60, 0.6) !important; color: #F0F0F5 !important; border: 1px solid rgba(0, 229, 255, 0.25) !important; }
+    .stTextArea textarea::placeholder { color: #B0B0C0 !important; }
 </style>
 """, unsafe_allow_html=True)
 

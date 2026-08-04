@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const analysisBox = document.getElementById('analysis-box');
     const scheduleContainer = document.getElementById('schedule-container');
 
+    // Enerji slider güncelleme
     slider.addEventListener('input', (e) => {
         energyVal.textContent = e.target.value;
     });
@@ -26,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Reset UI
+        // UI sıfırla
         agentLogs.innerHTML = '';
         motivationBox.style.display = 'none';
         motivationText.textContent = '';
@@ -37,68 +38,80 @@ document.addEventListener('DOMContentLoaded', () => {
         resultsSection.style.display = 'none';
         runBtn.disabled = true;
         runBtn.innerHTML = '<i data-lucide="loader" class="spin"></i> Yapay Zeka Düşünüyor...';
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
 
-        // Connect WebSocket
+        // WebSocket bağlantısı
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/plan`;
+        const host = window.location.host || '127.0.0.1:8000';
+        const wsUrl = `${protocol}//${host}/ws/plan`;
         
         let ws;
         try {
-             ws = new WebSocket(wsUrl);
+            ws = new WebSocket(wsUrl);
         } catch (e) {
-             // Fallback to localhost if loaded directly from file
-             ws = new WebSocket(`ws://127.0.0.1:8000/ws/plan`);
+            console.error("WebSocket oluşturulamadı:", e);
+            appendLog("❌ WebSocket bağlantısı oluşturulamadı. Backend çalışıyor mu?");
+            resetButton();
+            return;
         }
 
         ws.onopen = () => {
-            console.log("WebSocket connected.");
+            console.log("WebSocket bağlandı.");
             ws.send(JSON.stringify({
                 api_key: "benim-ozel-api-keyim",
                 tasks: tasks,
                 energy_level: energy
             }));
-            appendLog("Sistem bağlandı. Ajan ağı uyandırılıyor...");
+            appendLog("🔌 Sistem bağlandı. Ajan ağı uyandırılıyor...");
         };
 
         ws.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            
-            if (data.type === 'log') {
-                appendLog(data.message);
-            } 
-            else if (data.type === 'motivation') {
-                motivationBox.style.display = 'block';
-                typeWriter(motivationText, data.message);
-            }
-            else if (data.type === 'analysis') {
-                analysisBox.textContent = data.message;
-            }
-            else if (data.type === 'schedule') {
-                resultsSection.style.display = 'block';
-                renderSchedule(data.data);
-            }
-            else if (data.type === 'error') {
-                appendLog("❌ HATA: " + data.message);
-            }
-            else if (data.type === 'done') {
-                ws.close();
+            try {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'log') {
+                    appendLog(data.message);
+                } 
+                else if (data.type === 'motivation') {
+                    motivationBox.style.display = 'block';
+                    typeWriter(motivationText, data.message);
+                }
+                else if (data.type === 'analysis') {
+                    analysisBox.textContent = data.message;
+                }
+                else if (data.type === 'schedule') {
+                    resultsSection.style.display = 'block';
+                    renderSchedule(data.data);
+                }
+                else if (data.type === 'error') {
+                    appendLog("❌ HATA: " + data.message);
+                }
+                else if (data.type === 'done') {
+                    appendLog("✅ İşlem tamamlandı!");
+                    ws.close();
+                }
+            } catch (parseErr) {
+                console.error("Mesaj parse hatası:", parseErr);
             }
         };
 
         ws.onclose = () => {
-            runBtn.disabled = false;
-            runBtn.innerHTML = '<i data-lucide="sparkles"></i> Ajan Ekibini Çalıştır';
-            lucide.createIcons();
-            appendLog("Bağlantı kapandı.");
+            resetButton();
         };
 
         ws.onerror = (err) => {
-            console.error("WebSocket Error:", err);
-            appendLog("❌ Sunucuya bağlanılamadı. Backend çalışıyor mu?");
-            runBtn.disabled = false;
+            console.error("WebSocket Hatası:", err);
+            appendLog("❌ Sunucuya bağlanılamadı. Backend'in çalıştığından emin olun.");
+            appendLog("💡 İpucu: 'python backend.py' komutu ile sunucuyu başlatın.");
+            resetButton();
         };
     });
+
+    function resetButton() {
+        runBtn.disabled = false;
+        runBtn.innerHTML = '<i data-lucide="sparkles"></i> Ajan Ekibini Çalıştır';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
 
     function appendLog(message) {
         const div = document.createElement('div');
@@ -119,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderSchedule(tasks) {
         scheduleContainer.innerHTML = '';
         if (!tasks || tasks.length === 0) {
-            scheduleContainer.innerHTML = '<p>Görev bulunamadı.</p>';
+            scheduleContainer.innerHTML = '<p style="color: var(--text-muted);">Görev bulunamadı.</p>';
             return;
         }
 
@@ -127,16 +140,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = document.createElement('div');
             card.className = 'task-card';
             
+            const cogLoad = item.cognitive_load || 0;
+            const cogColor = cogLoad >= 7 ? '#FF4444' : cogLoad >= 4 ? '#FFD700' : '#4AF626';
+            
             card.innerHTML = `
                 <div class="card-header">
-                    <span class="time-badge"><i data-lucide="clock"></i> ${item.time}</span>
-                    <span class="value-badge">💎 ${item.alignment}</span>
+                    <span class="time-badge"><i data-lucide="clock"></i> ${item.time || '--:--'}</span>
+                    <span class="value-badge">💎 ${item.alignment || 'Genel'}</span>
                 </div>
-                <div class="task-title">${item.task}</div>
-                <div class="cog-load"><i data-lucide="zap"></i> Bilişsel Yük: ${item.cognitive_load}/10</div>
+                <div class="task-title">${item.task || 'Görev'}</div>
+                <div class="cog-load" style="color: ${cogColor};">
+                    <i data-lucide="zap"></i> Bilişsel Yük: ${cogLoad}/10
+                </div>
             `;
             scheduleContainer.appendChild(card);
         });
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 });
